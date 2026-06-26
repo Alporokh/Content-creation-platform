@@ -1,0 +1,977 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Content Desk — brief to full content suite</title>
+<meta name="description" content="Turn one structured content brief into a blog post, social posts, a video kit, real images and emails — with Claude, ChatGPT or Gemini." />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;450;500;600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   CONTENT DESK — design system
+   cool paper, indigo ink, coral signal, highlighter-yellow marker.
+   ============================================================ */
+:root{
+  --paper:#F1F2F5; --paper-2:#E9EAEF; --card:#FFFFFF;
+  --ink:#15171C; --ink-soft:#555B66; --ink-faint:#8A909C;
+  --line:#E2E4EA; --line-2:#D3D6DE;
+  --brand:#2E2BD6; --brand-2:#1B189E; --brand-wash:#ECECFB;
+  --signal:#FF5436; --signal-wash:#FFE9E3;
+  --mark:#FCE96A; --good:#16996A; --bad:#D33A2C;
+  --shadow-sm:0 1px 2px rgba(20,24,40,.06),0 1px 1px rgba(20,24,40,.04);
+  --shadow:0 6px 22px -8px rgba(20,24,40,.18),0 2px 6px rgba(20,24,40,.06);
+  --shadow-lg:0 24px 60px -20px rgba(20,24,40,.35);
+  --r:9px; --r-sm:6px;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+  --disp:"Fraunces",Georgia,serif;
+  --body:"Inter",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--paper);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased}
+button{font-family:inherit}
+::selection{background:var(--mark)}
+
+.mark{position:relative;white-space:nowrap}
+.mark::before{content:"";position:absolute;left:-.12em;right:-.12em;bottom:.04em;top:.42em;background:var(--mark);transform:rotate(-1.4deg);z-index:-1;border-radius:3px 8px 5px 7px;transition:transform .3s ease}
+.mark.fill::before{animation:swipe .42s cubic-bezier(.2,.7,.2,1) both}
+@keyframes swipe{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+
+#app{display:grid;grid-template-columns:264px 1fr;min-height:100vh}
+.rail{position:sticky;top:0;align-self:start;height:100vh;overflow-y:auto;background:#fff;border-right:1px solid var(--line);display:flex;flex-direction:column;padding:22px 16px}
+.brand{display:flex;align-items:center;gap:10px;padding:4px 8px 18px}
+.brand .glyph{width:30px;height:30px;border-radius:7px;background:var(--ink);color:#fff;display:grid;place-items:center;font-family:var(--disp);font-weight:600;font-size:18px;flex:none}
+.brand b{font-family:var(--disp);font-weight:600;font-size:18px;letter-spacing:-.01em;line-height:1}
+.brand small{display:block;font-family:var(--mono);font-size:9.5px;letter-spacing:.16em;color:var(--ink-faint);text-transform:uppercase;margin-top:3px}
+.rail-label{font-family:var(--mono);font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-faint);padding:14px 8px 6px}
+.steps{display:flex;flex-direction:column;gap:1px}
+.nav-step{display:flex;align-items:center;gap:11px;width:100%;text-align:left;background:none;border:0;cursor:pointer;padding:8px;border-radius:var(--r-sm);color:var(--ink-soft);font-size:13.5px;transition:background .12s,color .12s}
+.nav-step:hover{background:var(--paper)}
+.nav-step .no{font-family:var(--mono);font-size:11px;width:22px;height:22px;flex:none;display:grid;place-items:center;border-radius:5px;background:var(--paper-2);color:var(--ink-soft);transition:all .12s}
+.nav-step .dot{width:6px;height:6px;border-radius:50%;background:var(--brand);margin-left:auto;flex:none;opacity:0;transition:opacity .15s}
+.nav-step.touched .dot{opacity:1}
+.nav-step.active{background:var(--ink);color:#fff}
+.nav-step.active .no{background:rgba(255,255,255,.16);color:#fff}
+.nav-step.active .dot{background:var(--mark);opacity:1}
+.nav-step.is-generate{margin-top:6px;color:var(--ink);font-weight:600}
+.nav-step.is-generate .no{background:var(--signal-wash);color:var(--signal)}
+.nav-step.is-generate.active{background:var(--signal)}
+.nav-step.is-generate.active .no{background:rgba(255,255,255,.2);color:#fff}
+.progress{margin:auto 8px 0;padding-top:16px}
+.progress .bar{height:5px;border-radius:99px;background:var(--paper-2);overflow:hidden}
+.progress .bar span{display:block;height:100%;background:var(--brand);transition:width .4s ease;border-radius:99px}
+.progress .meta{display:flex;justify-content:space-between;font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-faint);margin-top:7px}
+.rail-foot{display:flex;gap:6px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.ghost-btn{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line);background:#fff;color:var(--ink-soft);border-radius:var(--r-sm);padding:8px;font-size:12.5px;cursor:pointer;transition:.12s}
+.ghost-btn:hover{border-color:var(--line-2);color:var(--ink);background:var(--paper)}
+
+.stage{padding:48px clamp(24px,5vw,80px) 80px;max-width:1000px}
+.eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink-faint);margin-bottom:14px}
+.eyebrow b{color:var(--brand)}
+.stage h1{font-family:var(--disp);font-weight:500;font-size:clamp(30px,4.4vw,46px);line-height:1.02;letter-spacing:-.02em;margin:0 0 10px}
+.lede{color:var(--ink-soft);font-size:16px;max-width:62ch;margin:0 0 34px}
+
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px 22px;margin-bottom:8px}
+.field{display:flex;flex-direction:column;gap:7px}
+.field.wide{grid-column:1/-1}
+.field > label{font-size:12.5px;font-weight:550;color:var(--ink)}
+.field .hint{font-size:12px;color:var(--ink-faint);margin-top:-2px}
+.field .req{color:var(--signal);margin-left:3px}
+input[type=text],input[type=password],input[type=number],textarea,select{width:100%;font:inherit;font-size:14px;color:var(--ink);background:#fff;border:1px solid var(--line-2);border-radius:var(--r-sm);padding:10px 12px;transition:border-color .12s,box-shadow .12s}
+textarea{resize:vertical;min-height:84px;line-height:1.55}
+select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2 4l4 4 4-4' stroke='%238A909C' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:34px;cursor:pointer}
+input:focus,textarea:focus,select:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-wash)}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chip{border:1px solid var(--line-2);background:#fff;color:var(--ink-soft);border-radius:99px;padding:6px 13px;font-size:12.5px;cursor:pointer;transition:.12s}
+.chip:hover{border-color:var(--ink-faint);color:var(--ink)}
+.chip.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.pills{display:flex;gap:7px;flex-wrap:wrap}
+.pill{border:1px solid var(--line-2);background:#fff;border-radius:var(--r-sm);padding:8px 14px;font-size:13px;cursor:pointer;color:var(--ink-soft);transition:.12s}
+.pill:hover{border-color:var(--ink-faint);color:var(--ink)}
+.pill.on{background:var(--brand-wash);border-color:var(--brand);color:var(--brand-2);font-weight:550}
+.toggles{display:grid;grid-template-columns:1fr 1fr;gap:9px 22px}
+.tog{display:flex;align-items:center;gap:10px;cursor:pointer;font-size:13.5px;color:var(--ink);user-select:none}
+.tog .sw{width:34px;height:20px;border-radius:99px;background:var(--line-2);position:relative;flex:none;transition:background .15s}
+.tog .sw::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:var(--shadow-sm);transition:transform .15s}
+.tog.on .sw{background:var(--good)}
+.tog.on .sw::after{transform:translateX(14px)}
+.note-card{background:var(--brand-wash);border:1px solid #DAD9F7;border-radius:var(--r);padding:16px 18px;font-size:13.5px;color:#2b2a5a;line-height:1.55}
+.note-card b{color:var(--brand-2)}
+
+.stage-nav{display:flex;justify-content:space-between;align-items:center;margin-top:40px;padding-top:22px;border-top:1px solid var(--line)}
+.btn{display:inline-flex;align-items:center;gap:9px;border:0;border-radius:var(--r-sm);padding:11px 20px;font-size:14px;font-weight:550;cursor:pointer;transition:.14s;text-decoration:none}
+.btn.primary{background:var(--ink);color:#fff}
+.btn.primary:hover{background:#000}
+.btn.brand{background:var(--brand);color:#fff}
+.btn.brand:hover{background:var(--brand-2)}
+.btn.go{background:var(--signal);color:#fff;font-size:15px;padding:13px 26px}
+.btn.go:hover{filter:brightness(1.05)}
+.btn.subtle{background:#fff;border:1px solid var(--line-2);color:var(--ink-soft)}
+.btn.subtle:hover{color:var(--ink);border-color:var(--ink-faint)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn .arr{font-family:var(--mono)}
+
+/* engine bar */
+.engine{display:flex;gap:10px;flex-wrap:wrap;margin:-14px 0 26px}
+.eng-pill{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:#fff;border-radius:99px;padding:6px 13px 6px 11px;font-size:12.5px;color:var(--ink-soft);cursor:pointer;transition:.12s}
+.eng-pill:hover{border-color:var(--ink-faint);color:var(--ink)}
+.eng-pill .role{font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-faint)}
+.eng-pill b{color:var(--ink);font-weight:600}
+.eng-pill .kd{width:7px;height:7px;border-radius:50%;background:var(--line-2)}
+.eng-pill .kd.ok{background:var(--good)}
+
+.deliv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;margin:6px 0 8px}
+.deliv{text-align:left;border:1px solid var(--line-2);background:#fff;border-radius:var(--r);padding:16px;cursor:pointer;transition:.14s;position:relative;display:flex;flex-direction:column;gap:6px}
+.deliv:hover{border-color:var(--ink-faint);transform:translateY(-1px);box-shadow:var(--shadow)}
+.deliv.on{border-color:var(--brand);box-shadow:0 0 0 1px var(--brand)}
+.deliv .ico{font-family:var(--disp);font-size:20px;color:var(--brand)}
+.deliv .g{font-family:var(--mono);font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-faint)}
+.deliv .t{font-weight:600;font-size:15px}
+.deliv .d{font-size:12.5px;color:var(--ink-soft);line-height:1.45}
+.deliv .check{position:absolute;top:13px;right:13px;width:20px;height:20px;border-radius:50%;border:1.5px solid var(--line-2);display:grid;place-items:center;color:#fff;font-size:11px;transition:.14s}
+.deliv.on .check{background:var(--brand);border-color:var(--brand)}
+.deliv .check svg{opacity:0;transition:.14s}
+.deliv.on .check svg{opacity:1}
+
+.gen-bar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:26px;padding:16px 18px;background:#fff;border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow-sm)}
+.gen-bar .count{font-size:13.5px;color:var(--ink-soft)}
+.gen-bar .count b{color:var(--ink)}
+.gen-bar .right{margin-left:auto;display:flex;gap:10px;align-items:center}
+.keymsg{font-size:12.5px;color:var(--ink-faint)}
+.keymsg a{color:var(--brand);cursor:pointer}
+
+.tabs{display:flex;gap:4px;flex-wrap:wrap;margin:30px 0 0;border-bottom:1px solid var(--line)}
+.tab{position:relative;border:0;background:none;cursor:pointer;padding:10px 14px 13px;font-size:13.5px;color:var(--ink-soft);border-radius:var(--r-sm) var(--r-sm) 0 0;display:flex;align-items:center;gap:8px}
+.tab:hover{color:var(--ink)}
+.tab.active{color:var(--ink);font-weight:600}
+.tab.active::after{content:"";position:absolute;left:8px;right:8px;bottom:-1px;height:2px;background:var(--ink)}
+.tab .st{width:7px;height:7px;border-radius:50%;flex:none}
+.st.idle{background:var(--line-2)} .st.run{background:var(--mark);animation:pulse 1s infinite}
+.st.done{background:var(--good)} .st.err{background:var(--bad)}
+@keyframes pulse{50%{opacity:.35}}
+
+.result{background:#fff;border:1px solid var(--line);border-top:0;border-radius:0 0 var(--r) var(--r);box-shadow:var(--shadow-sm);min-height:280px}
+.result-head{display:flex;align-items:center;gap:10px;padding:14px 20px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.result-head .name{font-weight:600}
+.result-head .via{font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-faint)}
+.result-head .tools{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+.icon-btn{border:1px solid var(--line-2);background:#fff;border-radius:var(--r-sm);padding:7px 11px;font-size:12px;color:var(--ink-soft);cursor:pointer;display:inline-flex;gap:6px;align-items:center;transition:.12s}
+.icon-btn:hover{color:var(--ink);border-color:var(--ink-faint)}
+.icon-btn.copied{color:var(--good);border-color:var(--good)}
+.result-body{padding:8px 28px 28px}
+
+.md{font-size:14.5px;line-height:1.62;color:var(--ink)}
+.md h1{font-family:var(--disp);font-weight:600;font-size:26px;margin:24px 0 8px;letter-spacing:-.01em}
+.md h2{font-family:var(--disp);font-weight:600;font-size:21px;margin:24px 0 8px}
+.md h3{font-size:16px;font-weight:600;margin:20px 0 6px}
+.md h4{font-size:14px;font-weight:600;margin:16px 0 4px;color:var(--ink-soft)}
+.md p{margin:0 0 12px}
+.md ul,.md ol{margin:0 0 14px;padding-left:22px}
+.md li{margin:4px 0}
+.md a{color:var(--brand);text-decoration:underline;text-underline-offset:2px}
+.md strong{font-weight:600}
+.md code{font-family:var(--mono);font-size:12.5px;background:var(--paper-2);padding:1.5px 5px;border-radius:4px}
+.md pre{background:var(--ink);color:#eef;padding:14px 16px;border-radius:var(--r-sm);overflow:auto;margin:0 0 14px}
+.md pre code{background:none;color:inherit;font-size:12.5px}
+.md blockquote{border-left:3px solid var(--mark);margin:0 0 14px;padding:2px 0 2px 16px;color:var(--ink-soft)}
+.md hr{border:0;border-top:1px solid var(--line);margin:22px 0}
+.md table{border-collapse:collapse;width:100%;margin:0 0 16px;font-size:13.5px}
+.md th,.md td{border:1px solid var(--line);padding:8px 11px;text-align:left;vertical-align:top}
+.md th{background:var(--paper);font-weight:600}
+
+.review{margin:0 28px 24px;border:1px solid #DAD9F7;background:var(--brand-wash);border-radius:var(--r);padding:4px 20px 14px}
+.review .rh{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--brand-2);padding:12px 0 2px}
+
+.img-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:18px;padding:18px 28px 24px}
+.img-card{border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--paper)}
+.img-card img{width:100%;display:block;aspect-ratio:1/1;object-fit:cover;background:var(--paper-2)}
+.img-card .cap{padding:10px 12px;font-size:12px;color:var(--ink-soft);line-height:1.45}
+.img-card .cap b{color:var(--ink);font-weight:600;display:block;font-size:11px;font-family:var(--mono);letter-spacing:.06em;text-transform:uppercase;margin-bottom:3px}
+.img-card .cap .row{display:flex;gap:8px;margin-top:8px}
+.img-fail{display:grid;place-items:center;aspect-ratio:1/1;background:var(--signal-wash);color:#8a2b1c;font-size:12px;padding:14px;text-align:center}
+
+.placeholder{padding:60px 28px;text-align:center;color:var(--ink-faint)}
+.placeholder .big{font-family:var(--disp);font-size:22px;color:var(--ink-soft);margin-bottom:6px}
+.spin{display:inline-block;width:16px;height:16px;border:2px solid var(--line-2);border-top-color:var(--brand);border-radius:50%;animation:rot .7s linear infinite;vertical-align:-3px}
+@keyframes rot{to{transform:rotate(360deg)}}
+.errbox{margin:20px 28px;background:var(--signal-wash);border:1px solid #ffc9bd;color:#8a2b1c;padding:14px 16px;border-radius:var(--r-sm);font-size:13.5px;line-height:1.5}
+
+.modal{position:fixed;inset:0;background:rgba(20,24,40,.45);display:none;place-items:center;padding:20px;z-index:50;backdrop-filter:blur(2px)}
+.modal.open{display:grid}
+.sheet{background:#fff;border-radius:14px;box-shadow:var(--shadow-lg);width:min(560px,100%);max-height:88vh;overflow-y:auto;padding:26px 28px;animation:rise .2s ease}
+@keyframes rise{from{transform:translateY(8px);opacity:0}to{transform:none;opacity:1}}
+.sheet h2{font-family:var(--disp);font-weight:600;font-size:22px;margin:0 0 4px}
+.sheet p.sub{color:var(--ink-soft);font-size:13.5px;margin:0 0 18px}
+.sheet .seclabel{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-faint);margin:20px 0 10px;padding-top:16px;border-top:1px solid var(--line)}
+.sheet .seclabel:first-of-type{border-top:0;padding-top:0;margin-top:6px}
+.sheet .field{margin-bottom:14px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{flex:1;min-width:90px;border:1px solid var(--line-2);background:#fff;border-radius:var(--r-sm);padding:9px 8px;font-size:12.5px;color:var(--ink-soft);cursor:pointer;transition:.12s;text-align:center}
+.seg button:hover{border-color:var(--ink-faint);color:var(--ink)}
+.seg button.on{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:550}
+.seg button.on.disablednote{background:var(--ink);border-color:var(--ink)}
+.warn{background:#FFF7E0;border:1px solid #F2E2A0;border-radius:var(--r-sm);padding:11px 13px;font-size:12.5px;color:#7a5d00;line-height:1.5;margin:8px 0 6px}
+.adv-toggle{font-size:12.5px;color:var(--brand);cursor:pointer;user-select:none;margin-top:8px;display:inline-block}
+.adv{display:none}
+.adv.open{display:block}
+.adv .field label{font-size:12px}
+.sheet-foot{display:flex;gap:10px;justify-content:flex-end;margin-top:20px;position:sticky;bottom:-26px;background:#fff;padding:14px 0 0;border-top:1px solid var(--line)}
+
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;padding:11px 18px;border-radius:99px;font-size:13.5px;box-shadow:var(--shadow-lg);opacity:0;transition:.25s;z-index:60;pointer-events:none}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+@media (max-width:860px){
+  #app{grid-template-columns:1fr}
+  .rail{position:static;height:auto;flex-direction:column;border-right:0;border-bottom:1px solid var(--line)}
+  .steps{flex-direction:row;flex-wrap:wrap;gap:4px}
+  .nav-step{width:auto}.nav-step .dot{display:none}
+  .progress{margin:14px 8px 0}
+  .stage{padding:32px 22px 64px}
+  .grid,.toggles{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.001ms!important;transition-duration:.001ms!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <aside class="rail">
+    <div class="brand"><div class="glyph">¶</div><div><b>Content Desk</b><small>Brief → suite</small></div></div>
+    <div class="rail-label">The brief</div>
+    <nav class="steps" id="steps"></nav>
+    <div class="progress">
+      <div class="bar"><span id="prog-fill" style="width:0"></span></div>
+      <div class="meta"><span id="prog-text">0 of 10 sections</span><span id="prog-pct">0%</span></div>
+    </div>
+    <div class="rail-foot">
+      <button class="ghost-btn" id="btn-settings" title="Assistants & API keys">⚙ Assistants</button>
+      <button class="ghost-btn" id="btn-brief-menu" title="Save / load brief">⤓ Brief</button>
+    </div>
+  </aside>
+  <main class="stage" id="stage"></main>
+</div>
+
+<div class="modal" id="settings-modal"><div class="sheet" id="settings-sheet"></div></div>
+
+<div class="modal" id="brief-modal">
+  <div class="sheet">
+    <h2>Brief file</h2>
+    <p class="sub">Save your brief as JSON to reuse, version in git, or share with a teammate.</p>
+    <div class="sheet-foot" style="justify-content:flex-start;flex-wrap:wrap;position:static;border:0;padding:0">
+      <button class="btn subtle" id="btn-export">⤓ Download brief.json</button>
+      <button class="btn subtle" id="btn-import">⤒ Load brief.json</button>
+      <button class="btn subtle" id="btn-clear">↺ Reset brief</button>
+    </div>
+    <input type="file" id="file-import" accept="application/json,.json" style="display:none">
+    <div class="sheet-foot"><button class="btn subtle" id="btn-brief-close">Close</button></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============================================================================
+   CONTENT DESK v2
+   1. CONFIG    — providers, brief schema, generators (incl. Module 2)
+   2. STATE     — single object + local-storage persistence
+   3. UTIL      — dom, markdown, copy/download, brief context
+   4. RENDER    — rail, brief, generate, results, settings
+   5. ENGINE    — provider dispatch (Claude / ChatGPT / Gemini), images
+   6. INIT
+   Extend by adding to GENERATORS (kind:'text' or 'image').
+   ============================================================================ */
+
+/* ----------------------------------------------------------- §1a providers */
+const PROVIDERS = {
+  anthropic:{ name:"Claude", full:"Claude (Anthropic)", browser:"ok",   defModel:"claude-sonnet-4-6" },
+  openai:   { name:"ChatGPT", full:"ChatGPT (OpenAI)",   browser:"weak", defModel:"gpt-5.5" },
+  google:   { name:"Gemini",  full:"Gemini (Google)",    browser:"ok",   defModel:"gemini-2.5-flash" },
+};
+const TEXT_PROVIDERS = ["anthropic","openai","google"];
+const IMAGE_PROVIDERS = ["google","openai"];
+
+/* ----------------------------------------------------------- §1b brief schema */
+const BRIEF_SCHEMA = [
+  { id:"basics", no:"01", title:"Project basics", blurb:"Who this is for and what we're making.",
+    fields:[
+      {k:"client",label:"Client / company",type:"text"},
+      {k:"website",label:"Website",type:"text",ph:"https://"},
+      {k:"industry",label:"Industry",type:"text",ph:"e.g. ERP / fintech / accounting"},
+      {k:"projectName",label:"Project name",type:"text"},
+      {k:"articleType",label:"Article type",type:"select",options:["Blog","Landing page","Service page","Case study","Comparison","Pillar page"]},
+      {k:"language",label:"Language",type:"text",ph:"Ukrainian"},
+      {k:"languageVariant",label:"Language variant",type:"select",options:["Ukrainian","Polish","English US","English UK"]},
+      {k:"targetCountry",label:"Target country",type:"text"},
+      {k:"wordCount",label:"Desired word count",type:"text",ph:"1500"},
+    ]},
+  { id:"goal", no:"02", title:"Business goal", blurb:"What this content is meant to achieve.",
+    fields:[
+      {k:"mainGoal",label:"Main goal",type:"text",req:true,ph:"SEO traffic / leads / product education / conversion",wide:true},
+      {k:"cta",label:"Call to action",type:"text",ph:"Book a consultation / Request an audit / Download guide"},
+      {k:"targetPage",label:"Page or service to promote",type:"text"},
+    ]},
+  { id:"audience", no:"03", title:"Audience", blurb:"The person reading this.",
+    fields:[
+      {k:"reader",label:"Who is the reader?",type:"text",req:true,ph:"CFO, Head of Finance, Chief Accountant, Founder…",wide:true},
+      {k:"knowledgeLevel",label:"Knowledge level",type:"radio",options:["Beginner","Intermediate","Expert"]},
+      {k:"buyingStage",label:"Buying stage",type:"radio",options:["Awareness","Consideration","Decision"]},
+      {k:"painPoints",label:"Main pain points",type:"textarea",wide:true},
+      {k:"questions",label:"Main questions they ask",type:"textarea",wide:true},
+    ]},
+  { id:"seo", no:"04", title:"SEO inputs", blurb:"Keywords, links and sources to build around.",
+    fields:[
+      {k:"primaryKeyword",label:"Primary keyword",type:"text",req:true},
+      {k:"secondaryKeywords",label:"Secondary keywords",type:"textarea",hint:"One per line.",wide:true},
+      {k:"semanticKeywords",label:"Semantic keywords / entities",type:"textarea",hint:"One per line.",wide:true},
+      {k:"competitorUrls",label:"Competitor URLs",type:"textarea",hint:"One per line.",wide:true},
+      {k:"internalLinks",label:"Internal links to include",type:"textarea",hint:"URL — anchor, one per line.",wide:true},
+      {k:"externalSources",label:"External sources to use",type:"textarea",hint:"One per line.",wide:true},
+      {k:"faqs",label:"FAQs to answer",type:"textarea",hint:"One question per line.",wide:true},
+    ]},
+  { id:"intent", no:"05", title:"Search intent", blurb:"What the reader actually wants from this page.",
+    fields:[
+      {k:"intent",label:"Intent (choose any)",type:"chips",options:["Learn","Compare","Choose a vendor","Understand cost","Understand risks","Implementation steps","See examples","Solve a business problem"]},
+      {k:"intentNote",label:"In your own words",type:"textarea",wide:true},
+    ]},
+  { id:"requirements", no:"06", title:"Content requirements", blurb:"Which elements the blog output must include.",
+    fields:[
+      {k:"requirements",label:"Include in the article",type:"toggles",options:[
+        {k:"metaTitle",label:"Meta title"},{k:"metaDescription",label:"Meta description"},
+        {k:"faq",label:"FAQ section"},{k:"tables",label:"Tables"},
+        {k:"statistics",label:"Statistics"},{k:"examples",label:"Examples"},
+        {k:"cta",label:"CTA"},{k:"imageSuggestions",label:"Image suggestions"},
+        {k:"altText",label:"Alt text"},{k:"schema",label:"Schema suggestions"},
+      ]},
+    ]},
+  { id:"voice", no:"07", title:"Brand voice", blurb:"How it should sound.",
+    fields:[
+      {k:"tone",label:"Tone (choose any)",type:"chips",options:["Professional","Consultative","Educational","Technical","Simple","Journalistic","Enterprise","Friendly"]},
+      {k:"styleNotes",label:"Special style notes",type:"textarea",wide:true},
+    ]},
+  { id:"language", no:"08", title:"Language rules", blurb:"Native-quality writing, no translated stiffness.",
+    fields:[
+      {k:"_langInfo",type:"info"},
+      {k:"languageNotes",label:"Extra language notes (optional)",type:"textarea",wide:true},
+    ]},
+  { id:"include", no:"09", title:"Must include", blurb:"Points that have to appear.",
+    fields:[
+      {k:"keyPoints",label:"Key points",type:"textarea",wide:true},
+      {k:"products",label:"Products / services to mention",type:"textarea",wide:true},
+      {k:"benefits",label:"Benefits to emphasize",type:"textarea",wide:true},
+      {k:"risks",label:"Risks to explain",type:"textarea",wide:true},
+      {k:"cases",label:"Examples or cases to include",type:"textarea",wide:true},
+    ]},
+  { id:"avoid", no:"10", title:"Must avoid", blurb:"Guardrails for the writer.",
+    fields:[
+      {k:"doNotMention",label:"Do not mention",type:"textarea",wide:true},
+      {k:"bannedWords",label:"Words / phrases to avoid",type:"textarea",hint:"AI clichés, competitor names, empty marketing language…",wide:true},
+      {k:"cautionClaims",label:"Claims that need caution",type:"textarea",wide:true},
+    ]},
+];
+const LANG_RULES = {
+  "Ukrainian":"Write in natural business Ukrainian. Avoid literal translations from English or Russian. Use terminology familiar to Ukrainian finance, ERP, accounting and IT professionals.",
+  "Polish":"Write naturally for Polish business readers. Avoid awkward translated phrasing and calques. Use the vocabulary Polish professionals actually use in this field.",
+  "English US":"Use clear US business English. Avoid AI clichés and empty marketing language. Prefer concrete nouns and active verbs.",
+  "English UK":"Use clear UK business English (UK spelling and idiom). Avoid AI clichés and empty marketing language.",
+};
+
+/* ----------------------------------------------------------- §1c generators */
+function incl(b,key){ return b.requirements && b.requirements[key]; }
+
+const GENERATORS = [
+  /* ===== MODULE 2 — BLOG WRITING SYSTEM v1.0 ===== */
+  { id:"blog", group:"Long-form", icon:"¶", label:"Blog post", kind:"text",
+    desc:"Module 2 — full 10-phase SEO article + self-critique.",
+    build(b){ return {
+      max:8000,
+      system:
+`You are a Senior SEO Strategist, Content Marketing Manager, Business Consultant, Technical Writer, and Editor with more than 15 years of experience creating high-performing B2B content.
+Your responsibility is NOT simply writing articles. Your responsibility is creating the best possible resource on the internet for the chosen topic.
+Every paragraph must educate, help, persuade or answer a question. Never write for word count — write for usefulness.
+Write with the clarity of Harvard Business Review, Ahrefs, HubSpot, Stripe, Microsoft Learn and the AWS Architecture Blog — imitate their clarity, never their wording.
+Avoid AI clichés completely. Never use: "in today's fast-paced digital world", "unlock the power", "revolutionize", "cutting-edge", "game-changing", "leverage". Explain the actual benefit instead.`,
+      user: briefContext(b) + `
+
+---
+Use ONLY the brief above. Never ask for information that already exists in it. If something important is missing, list your assumptions before writing.
+
+Work through these phases (think silently, then write):
+1. UNDERSTAND THE READER — who is reading, why they are searching, the business problem they are solving, the questions they worry about, what would make them trust this company. Answer those questions, not just the keyword.
+2. SEARCH INTENT — decide whether to primarily educate / compare / convince / explain / guide / support a purchase / reduce uncertainty. If several intents exist, prioritise them logically.
+3. OUTLINE FIRST — build the outline before writing. Each heading must answer a real question (e.g. "How ERP Helps Reduce Manual Accounting Errors", not "Benefits of ERP"). Each section leads into the next.
+4. WRITE — for each H2/H3: Explain the concept clearly → why it matters (business impact) → a realistic B2B example → a common mistake companies make → a practical recommendation → a transition into the next section.
+5. STYLE — natural, confident, professional, conversational. No AI clichés.
+6. DEPTH — include examples, comparisons, business scenarios, decision frameworks, pros and cons, implementation advice, limitations and risks where useful. ${incl(b,"tables")?"Use a table wherever it makes information easier to understand.":"Use a table only if it genuinely helps."}
+7. SEO — naturally weave in the primary keyword, secondary keywords, entities and related terminology. Never force or stuff keywords; use semantic relationships. Optimise for Google, AI Overviews, ChatGPT, Gemini and Perplexity.
+8. E-E-A-T — show experience ("Our team has seen…"), explain why things work (expertise), reference reputable sources where appropriate (authority), and state limitations honestly without exaggeration (trust).
+9. HUMANIZE — before finishing, rewrite weak or repetitive sections; make explanations clearer and shorter; ensure a consultant would actually say this.
+10. FINAL AUDIT — confirm: intent satisfied, primary keyword present naturally, secondary keywords included, useful headings, no stuffing, no fluff, clear CTA toward "${b.cta||"the stated goal"}", helpful examples, scannable, tables where useful, FAQ included, internal links suggested, meta title and description present.
+
+Then return your answer in EXACTLY this order, each under a markdown H2:
+1. Search Intent Analysis
+2. Outline
+3. Meta Title (≤60 chars)
+4. Meta Description (≤155 chars)
+5. URL Slug
+6. H1
+7. Article${b.wordCount?` (~${b.wordCount} words)`:""}
+8. FAQ
+9. CTA
+10. Suggested Images${incl(b,"altText")?" (with alt text)":""}
+11. Internal Links
+12. External Sources
+13. Schema Recommendations
+14. SEO Self-Review
+15. Improvement Opportunities
+
+BONUS — after writing, silently review the article as three experts and fix anything weak before delivering:
+• SEO Manager: would this rank? content gaps? missing entities? intent fully covered?
+• Editor: weak paragraphs? repetition? stronger headings? smooth transitions?
+• Client: would I trust this company and contact them after reading?
+
+Write every reader-facing word entirely in the target language variant.`
+    };}},
+
+  { id:"linkedin", group:"Social", icon:"in", label:"LinkedIn post", kind:"text",
+    desc:"One scroll-stopping professional post.",
+    build(b){ return { max:1600,
+      system:"You write high-performing LinkedIn posts for B2B professionals. Hook-first, generous with insight, never salesy. No hashtag spam. No AI clichés.",
+      user: briefContext(b) + `
+
+---
+TASK — Write ONE LinkedIn post in the target language: a strong first line that stops the scroll (not "I'm excited to share"), short mobile-friendly lines, one concrete takeaway from the article, a soft CTA toward "${b.cta||"the comments"}", and 3–5 relevant hashtags. Return just the post.`
+    };}},
+
+  { id:"x", group:"Social", icon:"𝕏", label:"X / Twitter thread", kind:"text",
+    desc:"A 5–9 tweet thread.",
+    build(b){ return { max:2000,
+      system:"You write tight, valuable X (Twitter) threads. Every tweet earns the next. No fluff, no emoji walls, no AI clichés.",
+      user: briefContext(b) + `
+
+---
+TASK — Write an X thread (5–9 tweets) in the target language. Tweet 1 is a hook promising a specific payoff. Number each (1/, 2/ …), keep each under 280 characters, one idea per tweet. Final tweet: a CTA toward "${b.cta||"the linked article"}". Return as a numbered list.`
+    };}},
+
+  { id:"instagram", group:"Social", icon:"◎", label:"Instagram caption", kind:"text",
+    desc:"Caption + hashtags for a feed post.",
+    build(b){ return { max:1400,
+      system:"You write Instagram captions for a credible B2B/expert brand. Warm but professional. Light, purposeful emoji use.",
+      user: briefContext(b) + `
+
+---
+TASK — Write an Instagram caption in the target language: a bold first line (shown before "more"), 3–5 short value lines from the article, a clear CTA ("${b.cta||"comment or save"}"), and 8–12 relevant hashtags grouped at the end.`
+    };}},
+
+  { id:"facebook", group:"Social", icon:"f", label:"Facebook post", kind:"text",
+    desc:"Conversational post for Facebook.",
+    build(b){ return { max:1200,
+      system:"You write Facebook posts that feel human and conversational while staying credible for a professional audience. No AI clichés.",
+      user: briefContext(b) + `
+
+---
+TASK — Write ONE Facebook post in the target language: a relatable opening, 2–3 short value paragraphs from the article, and one CTA toward "${b.cta||"the article"}". Natural, not corporate.`
+    };}},
+
+  { id:"video", group:"Video", icon:"►", label:"Video kit", kind:"text",
+    desc:"Timed short-form script + a Veo/Sora-ready prompt.",
+    build(b){ return { max:2600,
+      system:"You write short-form vertical video scripts (Reels / Shorts / TikTok) that hook in the first 2 seconds, and you brief AI video tools precisely. You think in spoken language.",
+      user: briefContext(b) + `
+
+---
+TASK — Produce a video kit in the target language:
+1. SCRIPT — a 30–60s vertical script as a table with columns TIME · VOICEOVER (spoken, natural) · ON-SCREEN / B-ROLL. Pattern-interrupt hook at 0–2s, one core idea from the article, a spoken CTA toward "${b.cta||"the link in bio"}".
+2. CAPTION — one line + 5 hashtags + a suggested on-screen title.
+3. AI VIDEO PROMPT — a single detailed English text-to-video prompt ready to paste into Veo, Sora, Runway or Kling (scene, subject, camera movement, lighting, mood, pacing, aspect ratio 9:16, ~8s). English even if the rest is in another language.`
+    };}},
+
+  { id:"visuals", group:"Visual", icon:"❖", label:"Visual prompts & alt text", kind:"text",
+    desc:"Image concepts + prompts + alt text (paste anywhere).",
+    build(b){ return { max:2600,
+      system:"You are an art director who briefs AI image tools. You write precise, production-ready image prompts.",
+      user: briefContext(b) + `
+
+---
+TASK — Propose 4–6 visuals. For EACH give: **Placement**, **Concept** (one line), **Generation prompt** (detailed English: subject, composition, style, lighting, mood, palette, aspect ratio), and **Alt text** in the target language${incl(b,"altText")?", keyword-aware where natural":""}. End with one hero/thumbnail recommendation and why.`
+    };}},
+
+  /* ===== real image generation via Gemini / ChatGPT ===== */
+  { id:"images", group:"Visual", icon:"❏", label:"AI images", kind:"image",
+    desc:"Generates real images with your image model.",
+    build(b){ return { max:1300,
+      system:"You are an art director. Reply with ONLY strict JSON — no prose, no markdown, no code fences.",
+      user: briefContext(b) + `
+
+---
+TASK — Propose exactly 3 images for this content. Reply with ONLY a JSON array. Each item: {"placement":"hero|in-body|social","prompt":"<detailed English text-to-image prompt: subject, composition, style, lighting, palette, aspect>","alt":"<alt text in the target language>"}. No commentary, no code fences.`
+    };}},
+
+  { id:"email", group:"Email", icon:"✉", label:"Email sequence", kind:"text",
+    desc:"Announcement + nurture email.",
+    build(b){ return { max:2600,
+      system:"You write B2B emails that get opened and replied to. Plain, specific, no spammy hype. Subject lines that earn the open.",
+      user: briefContext(b) + `
+
+---
+TASK — Write a 2-email mini-sequence in the target language.
+EMAIL 1 — Announcement: 3 subject options + 1 preview text + a short body (120–180 words) with one CTA to "${b.cta||"read the article"}".
+EMAIL 2 — Nurture (a few days later, deeper angle): 3 subject options + 1 preview text + a short body with a different hook and a soft CTA. Keep both scannable.`
+    };}},
+];
+const GEN = id => GENERATORS.find(g=>g.id===id);
+
+/* ----------------------------------------------------------- §2 state */
+const LS = "contentdesk.v2";
+const state = {
+  view:"brief", section:0,
+  brief:{ requirements:{ metaTitle:true,metaDescription:true,faq:true,tables:true,statistics:true,examples:true,cta:true,imageSuggestions:true,altText:true,schema:false }, intent:[], tone:[] },
+  keys:{ anthropic:"", openai:"", google:"" },
+  models:{ anthropic:"claude-sonnet-4-6", openai:"gpt-5.5", google:"gemini-2.5-flash", openaiImage:"gpt-image-2", googleImage:"gemini-2.5-flash-image" },
+  providers:{ writer:"anthropic", reviewer:"anthropic", image:"google" },
+  selected:["blog","linkedin","x","video","images","email"],
+  outputs:{}, activeTab:null,
+};
+function save(){ try{ localStorage.setItem(LS, JSON.stringify({brief:state.brief,keys:state.keys,models:state.models,providers:state.providers,selected:state.selected})); }catch(e){} }
+function load(){ try{ const s=JSON.parse(localStorage.getItem(LS)||"{}");
+  if(s.brief) state.brief={...state.brief,...s.brief};
+  if(s.keys) state.keys={...state.keys,...s.keys};
+  if(s.models) state.models={...state.models,...s.models};
+  if(s.providers) state.providers={...state.providers,...s.providers};
+  if(Array.isArray(s.selected)&&s.selected.length) state.selected=s.selected;
+}catch(e){} }
+
+/* ----------------------------------------------------------- §3 util */
+const $=(s,r=document)=>r.querySelector(s);
+const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function toast(msg){ const t=$("#toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove("show"),2000); }
+function pname(p){ return PROVIDERS[p]?PROVIDERS[p].full:p; }
+
+function briefContext(b){
+  const L=[]; const add=(label,v)=>{ if(v&&String(v).trim()) L.push(label+": "+String(v).trim()); };
+  L.push("CONTENT BRIEF");
+  add("Client",b.client); add("Website",b.website); add("Industry",b.industry);
+  add("Project",b.projectName); add("Article type",b.articleType);
+  add("Language variant",b.languageVariant||b.language);
+  add("Target country",b.targetCountry); add("Word count",b.wordCount);
+  add("Main goal",b.mainGoal); add("Call to action",b.cta); add("Promote",b.targetPage);
+  add("Reader",b.reader); add("Knowledge level",b.knowledgeLevel); add("Buying stage",b.buyingStage);
+  add("Pain points",b.painPoints); add("Reader questions",b.questions);
+  add("Primary keyword",b.primaryKeyword); add("Secondary keywords",b.secondaryKeywords);
+  add("Semantic keywords/entities",b.semanticKeywords);
+  add("Competitor URLs",b.competitorUrls); add("Internal links",b.internalLinks);
+  add("External sources",b.externalSources); add("FAQs",b.faqs);
+  add("Search intent",(b.intent||[]).join(", ")); add("Intent (in their words)",b.intentNote);
+  add("Tone",(b.tone||[]).join(", ")); add("Style notes",b.styleNotes);
+  const variant=b.languageVariant||"English US";
+  L.push("Language rule: "+(LANG_RULES[variant]||LANG_RULES["English US"]));
+  add("Extra language notes",b.languageNotes);
+  add("Must include — key points",b.keyPoints); add("Products/services",b.products);
+  add("Benefits",b.benefits); add("Risks",b.risks); add("Cases/examples",b.cases);
+  add("Do NOT mention",b.doNotMention); add("Avoid words/phrases",b.bannedWords);
+  add("Claims needing caution",b.cautionClaims);
+  L.push("");
+  L.push("IMPORTANT: Write all reader-facing output entirely in "+variant+". Honour the tone, must-include and must-avoid lists above.");
+  return L.join("\n");
+}
+
+function md(src){
+  if(!src) return "";
+  const lines=String(src).replace(/\r/g,"").split("\n"); let html="",i=0;
+  const inline=t=>esc(t)
+    .replace(/`([^`]+)`/g,"<code>$1</code>")
+    .replace(/\*\*([^*]+)\*\*/g,"<strong>$1</strong>")
+    .replace(/(^|[^*])\*([^*]+)\*/g,"$1<em>$2</em>")
+    .replace(/\[([^\]]+)\]\((https?:[^)]+)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>');
+  while(i<lines.length){
+    let l=lines[i];
+    if(/^```/.test(l)){ let buf=[]; i++; while(i<lines.length&&!/^```/.test(lines[i])){buf.push(lines[i]);i++;} i++; html+="<pre><code>"+esc(buf.join("\n"))+"</code></pre>"; continue; }
+    if(/^\s*$/.test(l)){ i++; continue; }
+    let h=l.match(/^(#{1,4})\s+(.*)/); if(h){ const n=h[1].length; html+=`<h${n}>${inline(h[2])}</h${n}>`; i++; continue; }
+    if(/^\s*[-*]\s+/.test(l)){ let items=[]; while(i<lines.length&&/^\s*[-*]\s+/.test(lines[i])){items.push("<li>"+inline(lines[i].replace(/^\s*[-*]\s+/,""))+"</li>");i++;} html+="<ul>"+items.join("")+"</ul>"; continue; }
+    if(/^\s*\d+[.)]\s+/.test(l)){ let items=[]; while(i<lines.length&&/^\s*\d+[.)]\s+/.test(lines[i])){items.push("<li>"+inline(lines[i].replace(/^\s*\d+[.)]\s+/,""))+"</li>");i++;} html+="<ol>"+items.join("")+"</ol>"; continue; }
+    if(/^>\s?/.test(l)){ let buf=[]; while(i<lines.length&&/^>\s?/.test(lines[i])){buf.push(lines[i].replace(/^>\s?/,""));i++;} html+="<blockquote>"+inline(buf.join(" "))+"</blockquote>"; continue; }
+    if(/^\|(.+)\|\s*$/.test(l) && i+1<lines.length && /^\|[\s:|-]+\|\s*$/.test(lines[i+1])){
+      const row=s=>s.replace(/^\||\|$/g,"").split("|").map(c=>c.trim());
+      const head=row(l); i+=2; let body=[];
+      while(i<lines.length&&/^\|(.+)\|\s*$/.test(lines[i])){ body.push(row(lines[i])); i++; }
+      html+="<table><thead><tr>"+head.map(c=>"<th>"+inline(c)+"</th>").join("")+"</tr></thead><tbody>"+
+        body.map(r=>"<tr>"+r.map(c=>"<td>"+inline(c)+"</td>").join("")+"</tr>").join("")+"</tbody></table>"; continue;
+    }
+    if(/^(\*\*\*|---|___)\s*$/.test(l)){ html+="<hr>"; i++; continue; }
+    let buf=[l]; i++; while(i<lines.length&&!/^\s*$/.test(lines[i])&&!/^(#{1,4}\s|[-*]\s|\d+[.)]\s|>\s?|\||```)/.test(lines[i])){buf.push(lines[i]);i++;}
+    html+="<p>"+inline(buf.join(" "))+"</p>";
+  }
+  return html;
+}
+function download(name,text,type){ const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([text],{type:type||"text/plain"})); a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1000); }
+function dataUrlDownload(name,dataUrl){ const a=document.createElement("a"); a.href=dataUrl; a.download=name; a.click(); }
+function copy(text,btn){ navigator.clipboard.writeText(text).then(()=>{ if(btn){btn.classList.add("copied"); const o=btn.innerHTML; btn.innerHTML="✓ Copied"; setTimeout(()=>{btn.classList.remove("copied");btn.innerHTML=o;},1300);} else toast("Copied"); }); }
+
+/* ----------------------------------------------------------- §4 render: rail + brief */
+function sectionTouched(sec){
+  return sec.fields.some(f=>{
+    if(f.type==="info"||f.type==="toggles") return false;
+    if(f.type==="chips") return (state.brief[f.k]||[]).length>0;
+    return state.brief[f.k] && String(state.brief[f.k]).trim();
+  });
+}
+function renderRail(){
+  const nav=$("#steps"); nav.innerHTML="";
+  BRIEF_SCHEMA.forEach((sec,idx)=>{
+    const b=document.createElement("button");
+    b.className="nav-step"+(state.view==="brief"&&state.section===idx?" active":"")+(sectionTouched(sec)?" touched":"");
+    b.innerHTML=`<span class="no">${sec.no}</span><span>${sec.title}</span><span class="dot"></span>`;
+    b.onclick=()=>{ state.view="brief"; state.section=idx; render(); };
+    nav.appendChild(b);
+  });
+  const g=document.createElement("button");
+  g.className="nav-step is-generate"+(state.view==="generate"?" active":"");
+  g.innerHTML=`<span class="no">↳</span><span>Generate suite</span><span class="dot"></span>`;
+  g.onclick=()=>{ state.view="generate"; render(); };
+  nav.appendChild(g);
+  const total=BRIEF_SCHEMA.length, done=BRIEF_SCHEMA.filter(sectionTouched).length;
+  $("#prog-fill").style.width=Math.round(done/total*100)+"%";
+  $("#prog-text").textContent=`${done} of ${total} sections`;
+  $("#prog-pct").textContent=Math.round(done/total*100)+"%";
+}
+function renderField(f){
+  if(f.type==="info"){ const v=state.brief.languageVariant||"English US";
+    return `<div class="field wide"><div class="note-card">Selected variant: <b>${esc(v)}</b><br>${esc(LANG_RULES[v]||LANG_RULES["English US"])}</div></div>`; }
+  const wide=f.wide?" wide":"";
+  const lab=`<label>${esc(f.label)}${f.req?'<span class="req">*</span>':""}</label>`+(f.hint?`<span class="hint">${esc(f.hint)}</span>`:"");
+  const v=state.brief[f.k];
+  if(f.type==="text"||f.type==="number") return `<div class="field${wide}">${lab}<input type="${f.type}" data-k="${f.k}" value="${esc(v||"")}" placeholder="${esc(f.ph||"")}"></div>`;
+  if(f.type==="textarea") return `<div class="field${wide}">${lab}<textarea data-k="${f.k}" placeholder="${esc(f.ph||"")}">${esc(v||"")}</textarea></div>`;
+  if(f.type==="select") return `<div class="field${wide}">${lab}<select data-k="${f.k}"><option value="">—</option>${f.options.map(o=>`<option ${v===o?"selected":""}>${esc(o)}</option>`).join("")}</select></div>`;
+  if(f.type==="radio") return `<div class="field${wide}">${lab}<div class="pills" data-radio="${f.k}">${f.options.map(o=>`<button class="pill${v===o?" on":""}" data-v="${esc(o)}">${esc(o)}</button>`).join("")}</div></div>`;
+  if(f.type==="chips") return `<div class="field wide">${lab}<div class="chips" data-chips="${f.k}">${f.options.map(o=>`<button class="chip${(state.brief[f.k]||[]).includes(o)?" on":""}" data-v="${esc(o)}">${esc(o)}</button>`).join("")}</div></div>`;
+  if(f.type==="toggles") return `<div class="field wide">${lab}<div class="toggles" data-tog="${f.k}">${f.options.map(o=>`<button class="tog${state.brief[f.k]&&state.brief[f.k][o.k]?" on":""}" data-v="${o.k}"><span class="sw"></span><span>${esc(o.label)}</span></button>`).join("")}</div></div>`;
+  return "";
+}
+function renderBrief(){
+  const sec=BRIEF_SCHEMA[state.section], stage=$("#stage");
+  stage.innerHTML=`
+    <div class="eyebrow"><b>Module 01 · The brief</b> &nbsp;—&nbsp; section ${sec.no} of 10</div>
+    <h1><span class="mark fill">${esc(sec.title)}</span></h1>
+    <p class="lede">${esc(sec.blurb)}</p>
+    <div class="grid">${sec.fields.map(renderField).join("")}</div>
+    <div class="stage-nav">
+      <button class="btn subtle" id="b-prev" ${state.section===0?"disabled":""}><span class="arr">←</span> Back</button>
+      ${state.section<BRIEF_SCHEMA.length-1?`<button class="btn primary" id="b-next">Next <span class="arr">→</span></button>`:`<button class="btn go" id="b-toGen">Go to generate <span class="arr">→</span></button>`}
+    </div>`;
+  bindBrief(stage);
+}
+function bindBrief(root){
+  root.querySelectorAll("input[data-k],textarea[data-k]").forEach(el=>el.addEventListener("input",()=>{ state.brief[el.dataset.k]=el.value; save(); }));
+  root.querySelectorAll("select[data-k]").forEach(el=>el.addEventListener("change",()=>{ state.brief[el.dataset.k]=el.value; save(); if(el.dataset.k==="languageVariant"){renderBrief();renderRail();} else renderRail(); }));
+  root.querySelectorAll("[data-radio]").forEach(g=>g.querySelectorAll(".pill").forEach(p=>p.addEventListener("click",()=>{
+    const k=g.dataset.radio; state.brief[k]=state.brief[k]===p.dataset.v?"":p.dataset.v;
+    g.querySelectorAll(".pill").forEach(x=>x.classList.toggle("on",state.brief[k]===x.dataset.v)); save(); renderRail(); })));
+  root.querySelectorAll("[data-chips]").forEach(g=>{ const k=g.dataset.chips; state.brief[k]=state.brief[k]||[];
+    g.querySelectorAll(".chip").forEach(c=>c.addEventListener("click",()=>{ const v=c.dataset.v,a=state.brief[k],i=a.indexOf(v); i>-1?a.splice(i,1):a.push(v); c.classList.toggle("on",a.includes(v)); save(); renderRail(); })); });
+  root.querySelectorAll("[data-tog]").forEach(g=>{ const k=g.dataset.tog; state.brief[k]=state.brief[k]||{};
+    g.querySelectorAll(".tog").forEach(t=>t.addEventListener("click",()=>{ const v=t.dataset.v; state.brief[k][v]=!state.brief[k][v]; t.classList.toggle("on",state.brief[k][v]); save(); })); });
+  const prev=$("#b-prev",root),next=$("#b-next",root),gen=$("#b-toGen",root);
+  if(prev) prev.onclick=()=>{ state.section--; render(); };
+  if(next) next.onclick=()=>{ state.section++; render(); };
+  if(gen) gen.onclick=()=>{ state.view="generate"; render(); };
+}
+
+/* ----------------------------------------------------------- §4 render: generate */
+function enginePill(role,provider,needKey){
+  const ok=state.keys[provider] && state.keys[provider].trim();
+  const label={writer:"Writer",reviewer:"Reviewer",image:"Images"}[role];
+  return `<button class="eng-pill" data-openset="1"><span class="kd ${ok?"ok":""}"></span><span class="role">${label}</span><b>${PROVIDERS[provider].name}</b></button>`;
+}
+function renderGenerate(){
+  const stage=$("#stage");
+  stage.innerHTML=`
+    <div class="eyebrow"><b>Generate · the suite</b> &nbsp;—&nbsp; pick what you need</div>
+    <h1><span class="mark fill">Your content suite</span></h1>
+    <p class="lede">Choose deliverables, then generate them from one brief. Pick which assistant writes, which one checks, and which one makes images — in <b>Assistants</b>. No key for a provider? Use <b>Copy prompt</b> on any result.</p>
+    <div class="engine">
+      ${enginePill("writer",state.providers.writer)}
+      ${enginePill("reviewer",state.providers.reviewer)}
+      ${enginePill("image",state.providers.image)}
+    </div>
+    <div class="deliv-grid">
+      ${GENERATORS.map(g=>`
+        <button class="deliv${state.selected.includes(g.id)?" on":""}" data-gen="${g.id}">
+          <span class="check"><svg width="11" height="11" viewBox="0 0 12 12"><path d="M2.5 6.5l2.2 2.2 4.8-5" stroke="white" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          <span class="ico">${g.icon}</span><span class="g">${esc(g.group)}${g.kind==="image"?" · image":""}</span>
+          <span class="t">${esc(g.label)}</span><span class="d">${esc(g.desc)}</span>
+        </button>`).join("")}
+    </div>
+    <div class="gen-bar">
+      <span class="count"><b>${state.selected.length}</b> selected</span>
+      <div class="right">
+        <button class="btn go" id="b-generate" ${state.selected.length?"":"disabled"}>⚡ Generate ${state.selected.length} ${state.selected.length===1?"piece":"pieces"}</button>
+      </div>
+    </div>
+    <div id="results"></div>`;
+  stage.querySelectorAll("[data-gen]").forEach(el=>el.addEventListener("click",()=>{
+    const id=el.dataset.gen,i=state.selected.indexOf(id); i>-1?state.selected.splice(i,1):state.selected.push(id);
+    el.classList.toggle("on",state.selected.includes(id));
+    $(".gen-bar .count",stage).innerHTML=`<b>${state.selected.length}</b> selected`;
+    const gb=$("#b-generate",stage); gb.disabled=!state.selected.length; gb.textContent=`⚡ Generate ${state.selected.length} ${state.selected.length===1?"piece":"pieces"}`; save();
+  }));
+  stage.querySelectorAll("[data-openset]").forEach(el=>el.onclick=openSettings);
+  $("#b-generate",stage).onclick=runAll;
+  if(Object.keys(state.outputs).length) renderResults();
+}
+function refreshResults(){ if($("#results")) renderResults(); }
+
+function renderResults(){
+  const wrap=$("#results"); if(!wrap) return;
+  const keys=Object.keys(state.outputs); if(!keys.length){ wrap.innerHTML=""; return; }
+  const active=state.activeTab&&state.outputs[state.activeTab]?state.activeTab:keys[0]; state.activeTab=active;
+  wrap.innerHTML=`
+    <div class="tabs">
+      ${keys.map(id=>{const o=state.outputs[id];return `<button class="tab${active===id?" active":""}" data-tab="${id}"><span class="st ${o.status}"></span>${esc(GEN(id).label)}</button>`;}).join("")}
+      <button class="icon-btn" id="dl-all" style="margin-left:auto;align-self:center">⤓ Download all</button>
+    </div>
+    <div class="result" id="result-panel"></div>`;
+  wrap.querySelectorAll("[data-tab]").forEach(t=>t.onclick=()=>{ state.activeTab=t.dataset.tab; renderResults(); });
+  $("#dl-all").onclick=downloadAll;
+  renderPanel();
+}
+function renderPanel(){
+  const id=state.activeTab, o=state.outputs[id], g=GEN(id), panel=$("#result-panel");
+  if(o.status==="run" && g.kind!=="image"){ panel.innerHTML=`<div class="placeholder"><div class="big">Writing your ${esc(g.label.toLowerCase())}…</div><span class="spin"></span></div>`; return; }
+  if(o.status==="err"){
+    panel.innerHTML=`<div class="result-head"><span class="name">${esc(g.label)}</span><div class="tools"><button class="icon-btn" id="p-prompt">⌘ Copy prompt</button><button class="icon-btn" id="p-retry">↻ Retry</button></div></div><div class="errbox">⚠ ${esc(o.error)}</div>`;
+    $("#p-retry").onclick=()=>runOne(id); $("#p-prompt").onclick=e=>copy(promptText(id),e.currentTarget); return;
+  }
+  if(g.kind==="image"){
+    const imgs=o.images||[];
+    const head=`<div class="result-head"><span class="name">${esc(g.label)}</span><span class="via">via ${esc(PROVIDERS[state.providers.image].name)}</span><div class="tools"><button class="icon-btn" id="p-prompt">⌘ Copy prompt</button><button class="icon-btn" id="p-retry">↻ Regenerate</button></div></div>`;
+    const running=o.status==="run"?`<div class="placeholder" style="padding:24px"><span class="spin"></span> generating images…</div>`:"";
+    const grid=imgs.length?`<div class="img-grid">${imgs.map((im,idx)=>`
+      <div class="img-card">
+        ${im.dataUrl?`<img src="${im.dataUrl}" alt="${esc(im.alt||"")}">`:`<div class="img-fail">⚠ ${esc(im.error||"failed")}</div>`}
+        <div class="cap"><b>${esc(im.placement||"image "+(idx+1))}</b>${esc(im.alt||"")}
+          ${im.dataUrl?`<div class="row"><button class="icon-btn" data-dl="${idx}">⤓ PNG</button><button class="icon-btn" data-cp="${idx}">⧉ Alt</button></div>`:""}
+        </div></div>`).join("")}</div>`:"";
+    panel.innerHTML=head+running+grid;
+    $("#p-retry").onclick=()=>runOne(id); $("#p-prompt").onclick=e=>copy(promptText(id),e.currentTarget);
+    panel.querySelectorAll("[data-dl]").forEach(b=>b.onclick=()=>dataUrlDownload(`image-${+b.dataset.dl+1}.png`,imgs[b.dataset.dl].dataUrl));
+    panel.querySelectorAll("[data-cp]").forEach(b=>b.onclick=e=>copy(imgs[b.dataset.cp].alt||"",e.currentTarget));
+    return;
+  }
+  // text result
+  const reviewing=o.reviewing;
+  panel.innerHTML=`
+    <div class="result-head"><span class="name">${esc(g.label)}</span><span class="via">via ${esc(PROVIDERS[o.via||state.providers.writer].name)}</span>
+      <div class="tools">
+        <button class="icon-btn" id="p-check" ${reviewing?"disabled":""}>${reviewing?'<span class="spin"></span> Checking…':"✓ Check with "+esc(PROVIDERS[state.providers.reviewer].name)}</button>
+        <button class="icon-btn" id="p-copy">⧉ Copy</button>
+        <button class="icon-btn" id="p-md">⤓ .md</button>
+        <button class="icon-btn" id="p-prompt">⌘ Copy prompt</button>
+        <button class="icon-btn" id="p-retry">↻ Regenerate</button>
+      </div></div>
+    <div class="result-body"><div class="md">${md(o.text)}</div></div>
+    ${o.review?`<div class="review"><div class="rh">Review · ${esc(PROVIDERS[o.reviewedBy||state.providers.reviewer].name)} as SEO Manager / Editor / Client</div><div class="md">${md(o.review)}</div></div>`:""}`;
+  $("#p-copy").onclick=e=>copy(o.text,e.currentTarget);
+  $("#p-md").onclick=()=>download(id+".md",o.text);
+  $("#p-prompt").onclick=e=>copy(promptText(id),e.currentTarget);
+  $("#p-retry").onclick=()=>runOne(id);
+  $("#p-check").onclick=()=>checkOne(id);
+}
+function promptText(id){ const g=GEN(id).build(state.brief); return "SYSTEM:\n"+g.system+"\n\n---\nUSER:\n"+g.user; }
+function downloadAll(){
+  const parts=Object.keys(state.outputs).map(id=>{ const g=GEN(id),o=state.outputs[id];
+    let body=o.status==="done"?(g.kind==="image"?(o.images||[]).map((im,i)=>`Image ${i+1} — ${im.placement||""}\nPrompt: ${im.prompt||""}\nAlt: ${im.alt||""}`).join("\n\n"):o.text):"_(not generated)_";
+    return `\n\n# ${g.label}\n\n`+body+(o.review?`\n\n## Review\n\n${o.review}`:""); });
+  const head=`# Content suite — ${state.brief.projectName||state.brief.primaryKeyword||"untitled"}\n\nGenerated with Content Desk.`;
+  download((state.brief.projectName||"content-suite").replace(/\s+/g,"-").toLowerCase()+".md", head+parts.join(""));
+}
+
+/* ----------------------------------------------------------- §5 engine */
+async function doFetch(url,opt){ let r; try{ r=await fetch(url,opt); }catch(e){ throw new Error("Couldn't reach "+new URL(url).host+" from the browser (likely CORS). Use Copy prompt, switch this role to Claude or Gemini, or put a proxy in front of this provider."); } return r; }
+async function errMsg(r,label){ let m=label+" error ("+r.status+")"; try{const j=await r.json(); m=(j.error&&(j.error.message||j.error.status))||m;}catch(e){} if(r.status===401||r.status===403) m=label+": authentication failed — check the API key and model in Assistants."; return m; }
+
+async function callAnthropic(key,{system,user,max}){
+  const r=await doFetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"content-type":"application/json","x-api-key":key,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},body:JSON.stringify({model:state.models.anthropic,max_tokens:max||3000,system,messages:[{role:"user",content:user}]})});
+  if(!r.ok) throw new Error(await errMsg(r,"Claude"));
+  const d=await r.json(); return (d.content||[]).filter(b=>b.type==="text").map(b=>b.text).join("\n").trim();
+}
+async function callOpenAI(key,{system,user,max}){
+  const model=state.models.openai;
+  const body={model,messages:[{role:"system",content:system},{role:"user",content:user}]};
+  body[/^(gpt-5|o\d)/.test(model)?"max_completion_tokens":"max_tokens"]=max||3000;
+  const r=await doFetch("https://api.openai.com/v1/chat/completions",{method:"POST",headers:{"content-type":"application/json","authorization":"Bearer "+key},body:JSON.stringify(body)});
+  if(!r.ok) throw new Error(await errMsg(r,"ChatGPT"));
+  const d=await r.json(); return ((d.choices&&d.choices[0]&&d.choices[0].message&&d.choices[0].message.content)||"").trim();
+}
+async function callGemini(key,{system,user,max}){
+  const model=state.models.google;
+  const body={contents:[{role:"user",parts:[{text:user}]}],generationConfig:{maxOutputTokens:max||3000}};
+  if(system) body.system_instruction={parts:[{text:system}]};
+  const r=await doFetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,{method:"POST",headers:{"content-type":"application/json","x-goog-api-key":key},body:JSON.stringify(body)});
+  if(!r.ok) throw new Error(await errMsg(r,"Gemini"));
+  const d=await r.json(); const parts=(d.candidates&&d.candidates[0]&&d.candidates[0].content&&d.candidates[0].content.parts)||[];
+  return parts.map(p=>p.text||"").join("").trim();
+}
+async function callLLM(provider,spec){
+  const key=state.keys[provider]; if(!key||!key.trim()) throw new Error(pname(provider)+" API key not set — add it in Assistants, or use Copy prompt.");
+  if(provider==="anthropic") return callAnthropic(key,spec);
+  if(provider==="openai") return callOpenAI(key,spec);
+  if(provider==="google") return callGemini(key,spec);
+  throw new Error("Unknown provider");
+}
+async function openaiImage(key,prompt){
+  const r=await doFetch("https://api.openai.com/v1/images/generations",{method:"POST",headers:{"content-type":"application/json","authorization":"Bearer "+key},body:JSON.stringify({model:state.models.openaiImage,prompt,size:"1024x1024"})});
+  if(!r.ok) throw new Error(await errMsg(r,"ChatGPT image"));
+  const d=await r.json(); const it=d.data&&d.data[0]; if(it&&it.b64_json) return "data:image/png;base64,"+it.b64_json; if(it&&it.url) return it.url; throw new Error("No image returned");
+}
+async function geminiImage(key,prompt){
+  const model=state.models.googleImage;
+  const body={contents:[{role:"user",parts:[{text:prompt}]}],generationConfig:{responseModalities:["IMAGE"]}};
+  const r=await doFetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,{method:"POST",headers:{"content-type":"application/json","x-goog-api-key":key},body:JSON.stringify(body)});
+  if(!r.ok) throw new Error(await errMsg(r,"Gemini image"));
+  const d=await r.json(); const parts=(d.candidates&&d.candidates[0]&&d.candidates[0].content&&d.candidates[0].content.parts)||[];
+  const p=parts.find(x=>x.inlineData||x.inline_data); const inl=p&&(p.inlineData||p.inline_data);
+  if(!inl) throw new Error("No image in response — check the image model name in Assistants.");
+  return "data:"+(inl.mimeType||inl.mime_type||"image/png")+";base64,"+inl.data;
+}
+async function callImage(provider,prompt){
+  const key=state.keys[provider]; if(!key||!key.trim()) throw new Error(pname(provider)+" API key not set (needed for images).");
+  if(provider==="openai") return openaiImage(key,prompt);
+  if(provider==="google") return geminiImage(key,prompt);
+  throw new Error("Image provider unavailable");
+}
+function parseImageBriefs(raw){
+  let t=String(raw).replace(/```json|```/g,"").trim();
+  const a=t.indexOf("["),b=t.lastIndexOf("]"); if(a>-1&&b>a) t=t.slice(a,b+1);
+  const arr=JSON.parse(t); if(!Array.isArray(arr)) throw new Error("Unexpected image-plan format");
+  return arr.slice(0,4).map(x=>({placement:x.placement||"",prompt:x.prompt||x.image_prompt||"",alt:x.alt||x.alt_text||""})).filter(x=>x.prompt);
+}
+
+async function generateText(id){
+  const g=GEN(id); state.outputs[id]={status:"run"}; refreshResults();
+  try{ const text=await callLLM(state.providers.writer,g.build(state.brief)); state.outputs[id]={status:"done",kind:"text",text,via:state.providers.writer}; }
+  catch(e){ state.outputs[id]={status:"err",error:e.message}; }
+  refreshResults();
+}
+async function generateImages(id){
+  const g=GEN(id); state.outputs[id]={status:"run",images:[]}; refreshResults();
+  try{
+    const raw=await callLLM(state.providers.writer,g.build(state.brief));
+    let briefs; try{ briefs=parseImageBriefs(raw); }catch(e){ throw new Error("Couldn't read the image plan from "+PROVIDERS[state.providers.writer].name+". Try again or switch the Writer assistant."); }
+    if(!briefs.length) throw new Error("No image prompts were produced.");
+    const imgs=[];
+    for(const ib of briefs){
+      try{ ib.dataUrl=await callImage(state.providers.image,ib.prompt); }catch(e){ ib.error=e.message; }
+      imgs.push(ib); state.outputs[id]={status:"run",images:imgs.slice(),kind:"image"}; refreshResults();
+    }
+    state.outputs[id]={status:"done",kind:"image",images:imgs,raw};
+  }catch(e){ state.outputs[id]={status:"err",error:e.message}; }
+  refreshResults();
+}
+async function generateOne(id){ return GEN(id).kind==="image"?generateImages(id):generateText(id); }
+async function runOne(id){ state.activeTab=id; await generateOne(id); }
+
+async function runAll(){
+  if(!state.selected.length) return;
+  const writerKey=state.keys[state.providers.writer];
+  if(!writerKey||!writerKey.trim()) openSettings();
+  state.selected.forEach(id=>state.outputs[id]={status:"run"});
+  state.activeTab=state.selected[0]; renderGenerate();
+  await Promise.allSettled(state.selected.map(id=>generateOne(id)));
+}
+
+async function checkOne(id){
+  const o=state.outputs[id]; if(!o||o.status!=="done"||GEN(id).kind==="image") return;
+  o.reviewing=true; refreshResults();
+  const spec={ max:2200,
+    system:"You are a meticulous B2B content reviewer. You critique a draft as three experts and you are specific and honest.",
+    user: briefContext(state.brief)+`
+
+---
+Review this ${GEN(id).label.toLowerCase()} against the brief. Respond with three short sections — **SEO Manager** (would it rank, content gaps, missing entities, intent coverage), **Editor** (weak paragraphs, repetition, stronger headings, transitions), **Client** (would I trust this company and contact them) — each with concrete fixes. Finish with **Verdict**: ship or revise, plus the top 3 changes. Write in the brief's language variant.
+
+--- DRAFT ---
+${o.text}` };
+  try{ const review=await callLLM(state.providers.reviewer,spec); o.review=review; o.reviewedBy=state.providers.reviewer; }
+  catch(e){ o.review="**Review failed:** "+e.message; }
+  o.reviewing=false; refreshResults();
+}
+
+/* ----------------------------------------------------------- §4 render: settings */
+function segHTML(role,opts){
+  return `<div class="seg" data-seg="${role}">${opts.map(p=>`<button data-v="${p}" class="${state.providers[role]===p?"on":""}">${PROVIDERS[p].name}</button>`).join("")}</div>`;
+}
+function openSettings(){
+  const s=state;
+  $("#settings-sheet").innerHTML=`
+    <h2>Assistants & keys</h2>
+    <p class="sub">Choose which AI writes, which checks, and which makes images. Keys stay in this browser only and are sent directly to each provider.</p>
+
+    <div class="seclabel">Assistants</div>
+    <div class="field"><label>✍ Writer — drafts every deliverable</label>${segHTML("writer",TEXT_PROVIDERS)}</div>
+    <div class="field"><label>✓ Reviewer — runs the 3-expert check</label>${segHTML("reviewer",TEXT_PROVIDERS)}</div>
+    <div class="field"><label>❖ Images — generates real images</label>${segHTML("image",IMAGE_PROVIDERS)}</div>
+    <div class="warn">Claude and Gemini run directly in the browser. ChatGPT (OpenAI) often blocks direct browser calls (CORS); if it fails, use <b>Copy prompt</b> or run it behind a proxy. Live video generation isn't included — the Video kit gives you a Veo/Sora-ready prompt to paste into your video tool.</div>
+
+    <div class="seclabel">API keys</div>
+    <div class="field"><label>Claude (Anthropic) key</label><input type="password" id="key-anthropic" value="${esc(s.keys.anthropic)}" placeholder="sk-ant-…" autocomplete="off"></div>
+    <div class="field"><label>ChatGPT (OpenAI) key</label><input type="password" id="key-openai" value="${esc(s.keys.openai)}" placeholder="sk-…" autocomplete="off"></div>
+    <div class="field"><label>Gemini (Google AI Studio) key</label><input type="password" id="key-google" value="${esc(s.keys.google)}" placeholder="AIza…" autocomplete="off"></div>
+
+    <span class="adv-toggle" id="adv-toggle">⚙ Advanced — model names ▾</span>
+    <div class="adv" id="adv">
+      <div class="warn">Model names change. Defaults are current as of mid-2026 — edit to match what your account supports.</div>
+      <div class="field"><label>Claude model</label><input type="text" id="m-anthropic" value="${esc(s.models.anthropic)}"></div>
+      <div class="field"><label>ChatGPT model</label><input type="text" id="m-openai" value="${esc(s.models.openai)}"></div>
+      <div class="field"><label>Gemini model (text)</label><input type="text" id="m-google" value="${esc(s.models.google)}"></div>
+      <div class="field"><label>ChatGPT image model</label><input type="text" id="m-openaiImage" value="${esc(s.models.openaiImage)}"></div>
+      <div class="field"><label>Gemini image model</label><input type="text" id="m-googleImage" value="${esc(s.models.googleImage)}"></div>
+    </div>
+
+    <div class="sheet-foot">
+      <button class="btn subtle" id="set-cancel">Cancel</button>
+      <button class="btn brand" id="set-save">Save</button>
+    </div>`;
+  const sheet=$("#settings-sheet");
+  sheet.querySelectorAll("[data-seg]").forEach(g=>g.querySelectorAll("button").forEach(btn=>btn.onclick=()=>{
+    const role=g.dataset.seg; state.providers[role]=btn.dataset.v;
+    g.querySelectorAll("button").forEach(x=>x.classList.toggle("on",x.dataset.v===btn.dataset.v));
+  }));
+  $("#adv-toggle",sheet).onclick=()=>$("#adv",sheet).classList.toggle("open");
+  $("#set-cancel",sheet).onclick=closeSettings;
+  $("#set-save",sheet).onclick=()=>{
+    state.keys.anthropic=$("#key-anthropic").value.trim();
+    state.keys.openai=$("#key-openai").value.trim();
+    state.keys.google=$("#key-google").value.trim();
+    ["anthropic","openai","google","openaiImage","googleImage"].forEach(k=>{ const el=$("#m-"+k); if(el&&el.value.trim()) state.models[k]=el.value.trim(); });
+    save(); closeSettings(); toast("Assistants saved"); if(state.view==="generate") renderGenerate();
+  };
+  $("#settings-modal").classList.add("open");
+}
+function closeSettings(){ $("#settings-modal").classList.remove("open"); }
+function openBrief(){ $("#brief-modal").classList.add("open"); }
+function closeBrief(){ $("#brief-modal").classList.remove("open"); }
+
+/* ----------------------------------------------------------- §4 router */
+function render(){ renderRail(); state.view==="brief"?renderBrief():renderGenerate(); window.scrollTo({top:0,behavior:"smooth"}); }
+
+/* ----------------------------------------------------------- §6 init */
+function init(){
+  load();
+  $("#btn-settings").onclick=openSettings;
+  $("#settings-modal").addEventListener("click",e=>{ if(e.target.id==="settings-modal") closeSettings(); });
+  $("#btn-brief-menu").onclick=openBrief;
+  $("#btn-brief-close").onclick=closeBrief;
+  $("#brief-modal").addEventListener("click",e=>{ if(e.target.id==="brief-modal") closeBrief(); });
+  $("#btn-export").onclick=()=>download("brief.json",JSON.stringify(state.brief,null,2),"application/json");
+  $("#btn-import").onclick=()=>$("#file-import").click();
+  $("#file-import").onchange=e=>{ const f=e.target.files[0]; if(!f) return; const r=new FileReader();
+    r.onload=()=>{ try{ state.brief={...state.brief,...JSON.parse(r.result)}; save(); closeBrief(); render(); toast("Brief loaded"); }catch(err){ toast("Could not read that file"); } }; r.readAsText(f); };
+  $("#btn-clear").onclick=()=>{ if(confirm("Clear all brief fields?")){ state.brief={ requirements:{metaTitle:true,metaDescription:true,faq:true,tables:true,statistics:true,examples:true,cta:true,imageSuggestions:true,altText:true,schema:false}, intent:[], tone:[] }; state.outputs={}; save(); closeBrief(); render(); toast("Brief reset"); } };
+  render();
+}
+init();
+</script>
+</body>
+</html>
