@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Content Desk — brief to full content suite</title>
 <meta name="description" content="Turn one structured content brief into a blog post, social posts, a video kit, real images and emails — with Claude, ChatGPT or Gemini." />
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;450;500;600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
@@ -222,6 +223,17 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--brand);b
 .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;padding:11px 18px;border-radius:99px;font-size:13.5px;box-shadow:var(--shadow-lg);opacity:0;transition:.25s;z-index:60;pointer-events:none}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 
+/* library */
+.lib{display:flex;flex-direction:column;gap:10px}
+.lib-item{display:flex;align-items:center;gap:14px;background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:15px 18px;cursor:pointer;transition:.12s}
+.lib-item:hover{border-color:var(--ink-faint);box-shadow:var(--shadow-sm)}
+.lib-item .li-t{font-weight:600;font-size:14px}
+.lib-item .li-m{font-family:var(--mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-faint);margin-top:3px}
+.lib-item .li-del{border:0;background:none;color:var(--ink-faint);cursor:pointer;font-size:20px;line-height:1;padding:3px 7px;margin-left:auto;flex:none;border-radius:4px;transition:.12s}
+.lib-item .li-del:hover{color:var(--bad);background:var(--signal-wash)}
+.lib-empty{text-align:center;padding:70px 20px;color:var(--ink-faint)}
+.lib-empty .big{font-family:var(--disp);font-size:22px;color:var(--ink-soft);margin-bottom:8px}
+
 @media (max-width:860px){
   #app{grid-template-columns:1fr}
   .rail{position:static;height:auto;flex-direction:column;border-right:0;border-bottom:1px solid var(--line)}
@@ -238,6 +250,7 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--brand);b
 <div id="app">
   <aside class="rail">
     <div class="brand"><div class="glyph">¶</div><div><b>Content Desk</b><small>Brief → suite</small></div></div>
+    <nav class="steps" id="steps-meta"></nav>
     <div class="rail-label">The brief</div>
     <nav class="steps" id="steps"></nav>
     <div class="progress">
@@ -281,6 +294,13 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--brand);b
    6. INIT
    Extend by adding to GENERATORS (kind:'text' or 'image').
    ============================================================================ */
+
+/* ----------------------------------------------------------- §0 profile constants */
+const TONES = ["Professional","Consultative","Educational","Technical","Simple","Journalistic","Enterprise","Friendly"];
+const CLICHES = "in today's fast-paced digital world, unlock the power, revolutionize, cutting-edge, game-changing, leverage, seamless, robust, navigate the landscape, dive in, in conclusion, it's worth noting";
+function defaultProfile(){ return { brandName:"", website:"", industry:"", languageVariant:"English US", targetCountry:"", audience:"", knowledgeLevel:"Intermediate", tone:["Professional","Consultative"], styleNotes:"", defaultCTA:"", internalLinks:"", avoid:CLICHES }; }
+function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
+function fmtDate(ts){ const d=new Date(ts); return d.toLocaleDateString(undefined,{month:"short",day:"numeric"})+" · "+d.toLocaleTimeString(undefined,{hour:"2-digit",minute:"2-digit"}); }
 
 /* ----------------------------------------------------------- §1a providers */
 const PROVIDERS = {
@@ -525,6 +545,10 @@ const GEN = id => GENERATORS.find(g=>g.id===id);
 const LS = "contentdesk.v2";
 const state = {
   view:"brief", section:0,
+  profile: null,
+  library: [],
+  currentRunId: null,
+  autoCheck: false,
   brief:{ requirements:{ metaTitle:true,metaDescription:true,faq:true,tables:true,statistics:true,examples:true,cta:true,imageSuggestions:true,altText:true,schema:false }, intent:[], tone:[] },
   keys:{ anthropic:"", openai:"", google:"" },
   models:{ anthropic:"claude-sonnet-4-6", openai:"gpt-5.5", google:"gemini-2.5-flash", openaiImage:"gpt-image-2", googleImage:"gemini-2.5-flash-image" },
@@ -540,6 +564,10 @@ function load(){ try{ const s=JSON.parse(localStorage.getItem(LS)||"{}");
   if(s.providers) state.providers={...state.providers,...s.providers};
   if(Array.isArray(s.selected)&&s.selected.length) state.selected=s.selected;
 }catch(e){} }
+function saveProfile(){ try{ localStorage.setItem("contentdesk.profile",JSON.stringify(state.profile)); }catch(e){} }
+function loadProfile(){ try{ const p=localStorage.getItem("contentdesk.profile"); if(p) state.profile=JSON.parse(p); }catch(e){} }
+function saveLibrary(){ try{ localStorage.setItem("contentdesk.library",JSON.stringify(state.library)); }catch(e){} }
+function loadLibrary(){ try{ const l=localStorage.getItem("contentdesk.library"); if(l) state.library=JSON.parse(l); }catch(e){} }
 
 /* ----------------------------------------------------------- §3 util */
 const $=(s,r=document)=>r.querySelector(s);
@@ -548,27 +576,29 @@ function toast(msg){ const t=$("#toast"); t.textContent=msg; t.classList.add("sh
 function pname(p){ return PROVIDERS[p]?PROVIDERS[p].full:p; }
 
 function briefContext(b){
+  const p=state.profile||{};
   const L=[]; const add=(label,v)=>{ if(v&&String(v).trim()) L.push(label+": "+String(v).trim()); };
   L.push("CONTENT BRIEF");
-  add("Client",b.client); add("Website",b.website); add("Industry",b.industry);
+  add("Client",b.client||p.brandName); add("Website",b.website||p.website); add("Industry",b.industry||p.industry);
   add("Project",b.projectName); add("Article type",b.articleType);
-  add("Language variant",b.languageVariant||b.language);
-  add("Target country",b.targetCountry); add("Word count",b.wordCount);
-  add("Main goal",b.mainGoal); add("Call to action",b.cta); add("Promote",b.targetPage);
-  add("Reader",b.reader); add("Knowledge level",b.knowledgeLevel); add("Buying stage",b.buyingStage);
+  const variant=b.languageVariant||b.language||p.languageVariant||"English US";
+  add("Language variant",variant);
+  add("Target country",b.targetCountry||p.targetCountry); add("Word count",b.wordCount);
+  add("Main goal",b.mainGoal); add("Call to action",b.cta||p.defaultCTA); add("Promote",b.targetPage);
+  add("Reader",b.reader||p.audience); add("Knowledge level",b.knowledgeLevel||p.knowledgeLevel); add("Buying stage",b.buyingStage);
   add("Pain points",b.painPoints); add("Reader questions",b.questions);
   add("Primary keyword",b.primaryKeyword); add("Secondary keywords",b.secondaryKeywords);
   add("Semantic keywords/entities",b.semanticKeywords);
-  add("Competitor URLs",b.competitorUrls); add("Internal links",b.internalLinks);
+  add("Competitor URLs",b.competitorUrls); add("Internal links",b.internalLinks||p.internalLinks);
   add("External sources",b.externalSources); add("FAQs",b.faqs);
   add("Search intent",(b.intent||[]).join(", ")); add("Intent (in their words)",b.intentNote);
-  add("Tone",(b.tone||[]).join(", ")); add("Style notes",b.styleNotes);
-  const variant=b.languageVariant||"English US";
+  const tone=(b.tone||[]).length?b.tone:(p.tone||[]);
+  add("Tone",tone.join(", ")); add("Style notes",b.styleNotes||p.styleNotes);
   L.push("Language rule: "+(LANG_RULES[variant]||LANG_RULES["English US"]));
   add("Extra language notes",b.languageNotes);
   add("Must include — key points",b.keyPoints); add("Products/services",b.products);
   add("Benefits",b.benefits); add("Risks",b.risks); add("Cases/examples",b.cases);
-  add("Do NOT mention",b.doNotMention); add("Avoid words/phrases",b.bannedWords);
+  add("Do NOT mention",b.doNotMention); add("Avoid words/phrases",b.bannedWords||p.avoid);
   add("Claims needing caution",b.cautionClaims);
   L.push("");
   L.push("IMPORTANT: Write all reader-facing output entirely in "+variant+". Honour the tone, must-include and must-avoid lists above.");
@@ -617,6 +647,18 @@ function sectionTouched(sec){
   });
 }
 function renderRail(){
+  const meta=$("#steps-meta"); meta.innerHTML="";
+  const prof=document.createElement("button");
+  prof.className="nav-step"+(state.view==="profile"?" active":"")+(state.profile?" touched":"");
+  prof.innerHTML=`<span class="no">◎</span><span>Profile</span><span class="dot"></span>`;
+  prof.onclick=()=>{ state.view="profile"; render(); };
+  meta.appendChild(prof);
+  const lib=document.createElement("button");
+  lib.className="nav-step"+(state.view==="library"?" active":"")+(state.library.length?" touched":"");
+  lib.innerHTML=`<span class="no">⬚</span><span>Library</span><span class="dot"></span>`;
+  lib.onclick=()=>{ state.view="library"; render(); };
+  meta.appendChild(lib);
+
   const nav=$("#steps"); nav.innerHTML="";
   BRIEF_SCHEMA.forEach((sec,idx)=>{
     const b=document.createElement("button");
@@ -705,6 +747,7 @@ function renderGenerate(){
     </div>
     <div class="gen-bar">
       <span class="count"><b>${state.selected.length}</b> selected</span>
+      <button class="tog${state.autoCheck?" on":""}" id="auto-check-tog" style="border:0;background:none;padding:0 4px"><span class="sw"></span><span style="font-size:13px;color:var(--ink-soft)">Auto-check blog</span></button>
       <div class="right">
         <button class="btn go" id="b-generate" ${state.selected.length?"":"disabled"}>⚡ Generate ${state.selected.length} ${state.selected.length===1?"piece":"pieces"}</button>
       </div>
@@ -718,6 +761,7 @@ function renderGenerate(){
   }));
   stage.querySelectorAll("[data-openset]").forEach(el=>el.onclick=openSettings);
   $("#b-generate",stage).onclick=runAll;
+  const act=$("#auto-check-tog",stage); if(act) act.onclick=()=>{ state.autoCheck=!state.autoCheck; act.classList.toggle("on",state.autoCheck); };
   if(Object.keys(state.outputs).length) renderResults();
 }
 function refreshResults(){ if($("#results")) renderResults(); }
@@ -876,9 +920,12 @@ async function runAll(){
   if(!state.selected.length) return;
   const writerKey=state.keys[state.providers.writer];
   if(!writerKey||!writerKey.trim()) openSettings();
+  state.currentRunId=state.currentRunId||uid();
   state.selected.forEach(id=>state.outputs[id]={status:"run"});
   state.activeTab=state.selected[0]; renderGenerate();
   await Promise.allSettled(state.selected.map(id=>generateOne(id)));
+  if(state.autoCheck&&state.outputs.blog&&state.outputs.blog.status==="done") await checkOne("blog");
+  persistRun();
 }
 
 async function checkOne(id){
@@ -953,12 +1000,91 @@ function closeSettings(){ $("#settings-modal").classList.remove("open"); }
 function openBrief(){ $("#brief-modal").classList.add("open"); }
 function closeBrief(){ $("#brief-modal").classList.remove("open"); }
 
+/* ----------------------------------------------------------- §4b library persistence */
+function persistRun(){
+  if(!state.currentRunId) return;
+  const title=state.brief.projectName||state.brief.primaryKeyword||"(untitled)";
+  const meta={id:state.currentRunId,title,kw:state.brief.primaryKeyword||"",date:Date.now()};
+  try{ localStorage.setItem("contentdesk.run:"+meta.id,JSON.stringify({brief:state.brief,outputs:state.outputs})); }catch(e){}
+  const ix=state.library.filter(x=>x.id!==meta.id); ix.unshift(meta); state.library=ix.slice(0,60);
+  saveLibrary();
+}
+function openRun(id){
+  try{
+    const data=JSON.parse(localStorage.getItem("contentdesk.run:"+id)||"null"); if(!data) return;
+    state.currentRunId=id; state.brief={...state.brief,...data.brief}; state.outputs=data.outputs||{};
+    state.activeTab=Object.keys(state.outputs)[0]||null; state.view="generate"; save(); render();
+  }catch(e){ toast("Could not load run"); }
+}
+function deleteRun(id){
+  try{ localStorage.removeItem("contentdesk.run:"+id); }catch(e){}
+  state.library=state.library.filter(x=>x.id!==id); saveLibrary();
+  if(state.currentRunId===id){ state.currentRunId=null; state.outputs={}; }
+  renderLibrary();
+}
+
+/* ----------------------------------------------------------- §4c render: profile */
+function renderProfile(){
+  const p=state.profile?{...state.profile,tone:[...(state.profile.tone||[])]}:defaultProfile();
+  const stage=$("#stage");
+  stage.innerHTML=`
+    <div class="eyebrow"><b>Profile</b> — set once, inherited by every brief</div>
+    <h1><span class="mark fill">Your brand profile</span></h1>
+    <p class="lede">Stable brand, audience, and voice settings. Every brief inherits these automatically — only fill brief fields for per-piece overrides.</p>
+    <div class="grid">
+      <div class="field"><label>Brand / company</label><input type="text" data-p="brandName" value="${esc(p.brandName)}" placeholder="Acme Corp"></div>
+      <div class="field"><label>Website</label><input type="text" data-p="website" value="${esc(p.website)}" placeholder="https://"></div>
+      <div class="field"><label>Industry</label><input type="text" data-p="industry" value="${esc(p.industry)}" placeholder="ERP / fintech / accounting"></div>
+      <div class="field"><label>Target country</label><input type="text" data-p="targetCountry" value="${esc(p.targetCountry)}"></div>
+      <div class="field"><label>Language variant</label><select data-p="languageVariant">${Object.keys(LANG_RULES).map(o=>`<option ${p.languageVariant===o?"selected":""}>${esc(o)}</option>`).join("")}</select></div>
+      <div class="field"><label>Reader knowledge</label><select data-p="knowledgeLevel">${["Beginner","Intermediate","Expert"].map(o=>`<option ${p.knowledgeLevel===o?"selected":""}>${o}</option>`).join("")}</select></div>
+      <div class="field wide"><label>Who is the reader?</label><input type="text" data-p="audience" value="${esc(p.audience)}" placeholder="CFO, Head of Finance, Chief Accountant…"></div>
+      <div class="field wide"><label>Tone</label><div class="chips" id="prof-tone">${TONES.map(o=>`<button class="chip${p.tone.includes(o)?" on":""}" data-v="${esc(o)}">${esc(o)}</button>`).join("")}</div></div>
+      <div class="field wide"><label>Style notes</label><textarea data-p="styleNotes" placeholder="How this brand sounds…">${esc(p.styleNotes)}</textarea></div>
+      <div class="field"><label>Default call to action</label><input type="text" data-p="defaultCTA" value="${esc(p.defaultCTA)}" placeholder="Book a consultation"></div>
+      <div class="field"><label>Reusable internal links</label><textarea data-p="internalLinks" placeholder="URL — anchor, one per line">${esc(p.internalLinks)}</textarea></div>
+      <div class="field wide"><label>Words / phrases to always avoid</label><textarea data-p="avoid">${esc(p.avoid)}</textarea><span class="hint">Pre-filled with common AI clichés. Add competitor names or off-limits topics.</span></div>
+    </div>
+    <div class="stage-nav">
+      <button class="btn subtle" id="prof-cancel">Cancel</button>
+      <button class="btn brand" id="prof-save">Save profile</button>
+    </div>`;
+  stage.querySelectorAll("[data-p]").forEach(el=>{
+    el.addEventListener("input",()=>p[el.dataset.p]=el.value);
+    if(el.tagName==="SELECT") el.addEventListener("change",()=>p[el.dataset.p]=el.value);
+  });
+  $("#prof-tone",stage).querySelectorAll(".chip").forEach(c=>c.onclick=()=>{
+    const v=c.dataset.v,a=p.tone,i=a.indexOf(v); i>-1?a.splice(i,1):a.push(v); c.classList.toggle("on",a.includes(v));
+  });
+  $("#prof-cancel",stage).onclick=()=>{ state.view="brief"; render(); };
+  $("#prof-save",stage).onclick=()=>{ state.profile={...p,tone:[...p.tone]}; saveProfile(); toast("Profile saved"); state.view="brief"; render(); };
+}
+
+/* ----------------------------------------------------------- §4d render: library */
+function renderLibrary(){
+  const stage=$("#stage");
+  stage.innerHTML=`
+    <div class="eyebrow"><b>Library</b> — your generation history</div>
+    <h1><span class="mark fill">Past runs</span></h1>
+    <p class="lede">Every suite is saved here automatically. Reopen one to copy, regenerate a piece, or run the expert check.</p>
+    ${state.library.length?`<div class="lib">${state.library.map(x=>`
+      <div class="lib-item" data-open="${esc(x.id)}">
+        <div><div class="li-t">${esc(x.title)}</div><div class="li-m">${x.kw?esc(x.kw)+" · ":""}${fmtDate(x.date)}</div></div>
+        <button class="li-del" data-del="${esc(x.id)}" title="Delete">×</button>
+      </div>`).join("")}</div>`
+    :`<div class="lib-empty"><div class="big">Nothing yet</div>Generate your first suite and it'll appear here.</div>`}
+    <div class="stage-nav"><span></span><button class="btn primary" id="lib-new">+ New content</button></div>`;
+  stage.querySelectorAll("[data-open]").forEach(el=>el.onclick=e=>{ if(e.target.closest("[data-del]")) return; openRun(el.dataset.open); });
+  stage.querySelectorAll("[data-del]").forEach(b=>b.onclick=e=>{ e.stopPropagation(); if(confirm("Delete this run?")) deleteRun(b.dataset.del); });
+  $("#lib-new",stage).onclick=()=>{ state.currentRunId=null; state.outputs={}; state.view="brief"; state.section=0; render(); };
+}
+
 /* ----------------------------------------------------------- §4 router */
-function render(){ renderRail(); state.view==="brief"?renderBrief():renderGenerate(); window.scrollTo({top:0,behavior:"smooth"}); }
+function render(){ renderRail(); if(state.view==="profile") renderProfile(); else if(state.view==="library") renderLibrary(); else if(state.view==="brief") renderBrief(); else renderGenerate(); window.scrollTo({top:0,behavior:"smooth"}); }
 
 /* ----------------------------------------------------------- §6 init */
 function init(){
-  load();
+  load(); loadProfile(); loadLibrary();
   $("#btn-settings").onclick=openSettings;
   $("#settings-modal").addEventListener("click",e=>{ if(e.target.id==="settings-modal") closeSettings(); });
   $("#btn-brief-menu").onclick=openBrief;
